@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הבית שלנו מבריק</title>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2F80ED;       /* כחול נקי */
+            --secondary: #27AE60;     /* ירוק רענן */
+            --bg-base: #F7F9FB;      /* לבן חמים */
+            --dot-color: #D1D8E0;    /* נקודות עדינות */
+            --card: #FFFFFF;
+            --text: #1B1B1E;
+            --subtext: #7F8C8D;
+            --highlight: #F2C94C;
+            --radius: 24px;
+            --shadow: 0 12px 40px rgba(47, 128, 237, 0.1);
+            --modal-bg: rgba(0,0,0,0.5);
+        }
+
+        .dark-mode {
+            --bg-base: #121212;
+            --dot-color: #334155;
+            --card: #1E1E1E;
+            --text: #F7F9FB;
+            --subtext: #94A3B8;
+            --primary: #4791FF;      /* כחול בהיר יותר לניגודיות */
+            --shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+            --modal-bg: rgba(0,0,0,0.8);
+        }
+
+        /* פונט Heebo גורף */
+        * { 
+            font-family: 'Heebo', sans-serif !important; 
+            box-sizing: border-box; 
+            -webkit-user-select: none; /* הגנה מפני בחירת טקסט */
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: radial-gradient(var(--dot-color) 1.2px, transparent 1.2px);
+            background-size: 25px 25px;
+            margin: 0;
+            transition: all 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        /* סליידר קריאות מושלמת */
+        .header-nav {
+            width: 100%;
+            background: var(--card);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: center;
+        }
+
+        .progress-shell {
+            width: 85%;
+            max-width: 800px;
+            height: 56px;
+            background: rgba(47, 128, 237, 0.1);
+            border-radius: 50px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bar-inner {
+            position: absolute;
+            right: 0; top: 0; height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1;
+        }
+
+        .label-layer {
+            position: absolute;
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.3rem; pointer-events: none;
+        }
+
+        .label-bg { color: var(--primary); z-index: 0; }
+        .label-top { 
+            color: white; 
+            z-index: 2; 
+            clip-path: inset(0 0 0 100%);
+            transition: clip-path 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* כפתורי צד צפים */
+        .fab {
+            position: fixed; bottom: 30px;
+            width: 60px; height: 60px; border-radius: 20px;
+            background: var(--card); box-shadow: var(--shadow);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 2000; font-size: 1.5rem;
+            transition: 0.3s;
+            color: var(--text);
+            border: 1px solid rgba(128,128,128,0.1);
+        }
+        .fab:hover { transform: scale(1.1); }
+        .theme-fab { left: 30px; }
+        .home-fab { right: 30px; color: var(--primary); }
+
+        .container { width: 90%; max-width: 1000px; margin-top: 50px; padding-bottom: 100px; }
+        .screen { display: none; animation: fadeIn 0.5s ease; }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* כרטיסים */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: var(--shadow);
+            position: relative;
+            color: var(--text);
+        }
+        .card:hover { transform: translateY(-8px); }
+        .card h3 { font-size: 2rem; margin: 0; font-weight: 800; color: var(--primary); }
+
+        /* כפתור מחיקה כללי */
+        .del-icon {
+            opacity: 0.3; 
+            transition: 0.2s; 
+            cursor: pointer; 
+            font-size: 1.2rem;
+            color: var(--text);
+        }
+        .del-icon:hover { opacity: 1; color: #EB5757; }
+        
+        /* מחיקה ספציפית בתוך כרטיס חדר */
+        .card .del-icon {
+            position: absolute; 
+            top: 15px; 
+            left: 15px;
+        }
+
+        /* משימות */
+        .task-row {
+            background: var(--card); border-radius: 20px;
+            padding: 20px; margin-bottom: 12px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow); border-right: 8px solid var(--primary);
+            color: var(--text);
+        }
+        .task-row.done { border-right-color: var(--secondary); background: rgba(39, 174, 96, 0.1); }
+        .task-info { flex-grow: 1; text-align: right; margin: 0 15px; }
+        .task-name { font-size: 1.3rem; font-weight: 700; display: block; }
+        .task-row.done .task-name { text-decoration: line-through; opacity: 0.5; }
+        .user-badge { font-size: 0.8rem; background: var(--primary); padding: 3px 10px; border-radius: 8px; color: white; font-weight: bold; }
+
+        .btn-wow {
+            background: var(--primary); color: white; border: none; padding: 15px 35px;
+            border-radius: 15px; font-weight: 800; font-size: 1.1rem; cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-wow:hover { transform: scale(1.05); }
+        .btn-undo { background: var(--subtext); }
+
+        /* מודאל */
+        #user-selector-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--modal-bg); z-index: 3000; align-items: center; justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background: var(--card); padding: 35px; border-radius: 25px; width: 350px; text-align: center;
+            box-shadow: var(--shadow); color: var(--text);
+        }
+        select {
+            width: 100%; padding: 12px; border-radius: 12px; border: 2px solid var(--primary);
+            font-size: 1.1rem; margin: 20px 0; font-family: inherit; outline: none;
+            background: var(--card); color: var(--text);
+        }
+
+        footer { padding: 50px; opacity: 0.4; font-weight: 700; text-align: center; color: var(--text); }
+        .confetti { position: fixed; width: 10px; height: 10px; z-index: 3000; animation: fall 3s linear forwards; }
+        @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+
+        h2 { color: var(--primary); }
+    </style>
+</head>
+<body oncontextmenu="return false;"> 
+
+<div class="fab theme-fab" onclick="toggleTheme()" title="מצב לילה">🌓</div>
+<div class="fab home-fab" onclick="nav('scr-home')" title="חזרה לדף הבית">🏠</div>
+
+<div class="header-nav">
+    <div class="progress-shell">
+        <div class="bar-inner" id="mainBar"></div>
+        <div class="label-layer label-bg" id="txtBg">מתחילים! 0%</div>
+        <div class="label-layer label-top" id="txtTop">מתחילים! 0%</div>
+    </div>
+</div>
+
+<div class="container">
+    <div id="scr-home" class="screen active" style="text-align: center;">
+        <div style="font-size: 120px; margin-bottom: 20px;">🏠</div>
+        <h1 style="font-size: 4rem; font-weight: 900; color: var(--primary); margin: 0;">הבית מבריק לפסח</h1>
+        <p style="font-size: 1.5rem; color: var(--subtext); margin-bottom: 40px;">ניהול ניקיונות חכם, מעוצב וחווייתי.</p>
+        <button class="btn-wow" onclick="nav('scr-rooms')">למעבר לחדרים</button><br><br>
+        <div style="display: flex; gap: 20px; justify-content: center;">
+            <button onclick="nav('scr-family')" style="background:none; border:none; color:var(--secondary); font-weight:800; cursor:pointer; font-size:1.1rem;">👥 ניהול משפחה</button>
+            <button onclick="showLeaderboard()" style="background:none; border:none; color:var(--secondary); font-weight:800; cursor:pointer; font-size:1.1rem;">🏆 לוח הישגים</button>
+        </div>
+    </div>
+
+    <div id="scr-rooms" class="screen">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h2 style="font-size: 2.5rem; font-weight: 800;">החדרים שלנו</h2>
+            <button class="btn-wow" onclick="addRoom()">+ חדר חדש</button>
+        </div>
+        <div class="grid" id="roomsGrid"></div>
+    </div>
+
+    <div id="scr-tasks" class="screen">
+        <h2 id="roomTitle" style="font-size: 3.5rem; font-weight: 900; margin-bottom: 5px;"></h2>
+        <div id="roomStats" style="font-weight: 700; opacity: 0.6; margin-bottom: 30px; color: var(--text);"></div>
+        <div id="taskList"></div>
+        <center><button class="btn-wow" onclick="addTask()">+ משימה חדשה</button></center>
+    </div>
+
+    <div id="scr-family" class="screen" style="text-align: center;">
+        <h2 style="font-size: 3rem; font-weight: 800; color: var(--secondary);">בני המשפחה</h2>
+        <div id="familyList" style="max-width: 450px; margin: 25px auto;"></div>
+        <button class="btn-wow" onclick="addMember()">+ הוספת בן משפחה</button>
+    </div>
+
+    <div id="scr-leaderboard" class="screen" style="text-align: center;">
+        <h2 style="font-size: 3.5rem; font-weight: 900; color: var(--highlight);">לוח ההישגים 🏆</h2>
+        <div id="leaderContent" style="background:var(--card); padding:35px; border-radius:30px; max-width:550px; margin:30px auto; box-shadow:var(--shadow);"></div>
+    </div>
+</div>
+
+<div id="user-selector-modal">
+    <div class="modal-content">
+        <h3 style="margin-top:0;">מי ביצע את המשימה?</h3>
+        <select id="memberDropdown"></select>
+        <button class="btn-wow" style="width:100%;" onclick="confirmTaskDone()">אישור</button>
+        <button style="background:none; border:none; color:#EB5757; margin-top:15px; cursor:pointer; font-weight:bold;" onclick="closeModal()">ביטול</button>
+    </div>
+</div>
+
+<footer>Created by Avigail Maayani 0583290762</footer>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('house_clean_final_db_v8')) || { rooms: [], family: [] };
+    let currentId = null;
+    let pendingTaskId = null;
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I') || (e.ctrlKey && e.key === 'u')) {
+            e.preventDefault();
+        }
+    });
+
+    function save() { 
+        localStorage.setItem('house_clean_final_db_v8', JSON.stringify(db)); 
+        updateProgress(); 
+    }
+
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('user_theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+    }
+    if(localStorage.getItem('user_theme') === 'dark') document.body.classList.add('dark-mode');
+
+    function nav(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if (id === 'scr-rooms') renderRooms();
+        if (id === 'scr-family') renderFamily();
+    }
+
+    // ניהול משפחה - כולל מחיקה
+    function addMember() {
+        const n = prompt("שם בן המשפחה:");
+        if(n) { db.family.push(n); save(); renderFamily(); }
+    }
+    function renderFamily() {
+        const div = document.getElementById('familyList');
+        div.innerHTML = db.family.map((m, i) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; background:var(--card); padding:15px 25px; border-radius:18px; margin-bottom:12px; box-shadow:var(--shadow);">
+                <span style="font-weight:700; color: var(--text);">${m}</span>
+                <span class="del-icon" onclick="removeMember(${i})">🗑️</span>
+            </div>
+        `).join('');
+    }
+    function removeMember(i) {
+        if(confirm(`האם למחוק את ${db.family[i]} מרשימת בני המשפחה?`)) { 
+            db.family.splice(i, 1); 
+            save(); 
+            renderFamily(); 
+        }
+    }
+
+    function addRoom() {
+        const n = prompt("איך קוראים לחדר?");
+        if(n) { db.rooms.push({id: Date.now(), name: n, tasks: []}); save(); renderRooms(); }
+    }
+    function deleteRoom(id) {
+        if(confirm("מחיקת החדר תמחק את כל המשימות שבתוכו. להמשיך?")) { 
+            db.rooms = db.rooms.filter(x => x.id !== id); 
+            save(); 
+            renderRooms(); 
+        }
+    }
+    function renderRooms() {
+        const g = document.getElementById('roomsGrid'); g.innerHTML = '';
+        db.rooms.forEach(r => {
+            const done = r.tasks.filter(t => t.done).length;
+            const p = r.tasks.length ? Math.round((done/r.tasks.length)*100) : 0;
+            g.innerHTML += `
+                <div class="card" onclick="openRoom(${r.id})">
+                    <span class="del-icon" onclick="event.stopPropagation(); deleteRoom(${r.id})">🗑️</span>
+                    <h3>${r.name}</h3>
+                    <div style="font-weight:700; opacity:0.6; margin-top:10px;">${r.tasks.length} משימות</div>
+                    <div style="font-size:1.6rem; font-weight:900; color:var(--primary); margin-top:12px;">${p}%</div>
+                </div>`;
+        });
+    }
+
+    function openRoom(id) {
+        currentId = id;
+        const r = db.rooms.find(x => x.id === id);
+        document.getElementById('roomTitle').innerText = r.name;
+        renderTasks(); nav('scr-tasks');
+    }
+
+    function addTask() {
+        const t = prompt("מה המשימה לביצוע?");
+        if(t) {
+            const r = db.rooms.find(x => x.id === currentId);
+            r.tasks.push({id: Date.now(), text: t, done: false, user: ''});
+            save(); renderTasks();
+        }
+    }
+
+    function renderTasks() {
+        const r = db.rooms.find(x => x.id === currentId);
+        const l = document.getElementById('taskList'); l.innerHTML = '';
+        r.tasks.forEach(t => {
+            l.innerHTML += `
+                <div class="task-row ${t.done ? 'done' : ''}">
+                    <span class="del-icon" style="opacity:0.2" onclick="delTask(${t.id})">🗑️</span>
+                    <div class="task-info">
+                        <span class="task-name">${t.text}</span>
+                        ${t.done ? `<span class="user-badge">בוצע ע"י: ${t.user}</span>` : ''}
+                    </div>
+                    <button class="btn-wow ${t.done ? 'btn-undo' : ''}" style="padding:10px 20px; font-size:0.9rem;" onclick="toggleTask(${t.id})">
+                        ${t.done ? 'בטל V' : 'סיימנו!'}
+                    </button>
+                </div>`;
+        });
+        const d = r.tasks.filter(t => t.done).length;
+        const p = r.tasks.length ? Math.round((d/r.tasks.length)*100) : 0;
+        document.getElementById('roomStats').innerText = `הושלמו ${p}% מהחדר!`;
+        if(p === 100 && r.tasks.length > 0) launch();
+    }
+
+    function toggleTask(tid) {
+        const r = db.rooms.find(x => x.id === currentId);
+        const t = r.tasks.find(x => x.id === tid);
+        if(!t.done) {
+            if(db.family.length === 0) { alert("עליכם להוסיף קודם בני משפחה!"); return; }
+            pendingTaskId = tid;
+            const select = document.getElementById('memberDropdown');
+            select.innerHTML = db.family.map(m => `<option value="${m}">${m}</option>`).join('');
+            document.getElementById('user-selector-modal').style.display = 'flex';
+        } else {
+            t.done = false; t.user = ''; save(); renderTasks();
+        }
+    }
+
+    function confirmTaskDone() {
+        const r = db.rooms.find(x => x.id === currentId);
+        const t = r.tasks.find(x => x.id === pendingTaskId);
+        t.user = document.getElementById('memberDropdown').value;
+        t.done = true;
+        closeModal(); save(); renderTasks();
+    }
+
+    function closeModal() { document.getElementById('user-selector-modal').style.display = 'none'; }
+    
+    function delTask(id) { 
+        if(confirm("למחוק את המשימה?")) {
+            const r = db.rooms.find(x => x.id === currentId);
+            r.tasks = r.tasks.filter(t => t.id !== id);
+            save(); renderTasks(); 
+        }
+    }
+
+    function showLeaderboard() {
+        const scores = {};
+        db.rooms.forEach(r => r.tasks.forEach(t => { if(t.done && t.user) scores[t.user] = (scores[t.user] || 0) + 1; }));
+        const sorted = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+        const div = document.getElementById('leaderContent');
+        div.innerHTML = sorted.length ? sorted.map(([n, s], i) => `
+            <div style="display:flex; justify-content:space-between; font-size:1.4rem; margin-bottom:15px; font-weight:700; border-bottom:1px solid rgba(128,128,128,0.2); padding-bottom:10px;">
+                <span style="color: var(--text);">${i === 0 ? '👑' : ''} ${n}</span>
+                <span style="color:var(--secondary);">${s} משימות</span>
+            </div>
+        `).join('') : "<p style='opacity:0.6; color: var(--text);'>עוד אין ביצועים!</p>";
+        nav('scr-leaderboard');
+    }
+
+    function updateProgress() {
+        let all = 0, done = 0;
+        db.rooms.forEach(r => r.tasks.forEach(t => { all++; if(t.done) done++; }));
+        const p = all ? Math.round((done/all)*100) : 0;
+        
+        document.getElementById('mainBar').style.width = p + '%';
+        document.getElementById('txtTop').style.clipPath = `inset(0 0 0 ${100 - p}%)`;
+        
+        let msg = "מתחילים לארגן! 0%";
+        if (p > 0 && p < 45) msg = `${p}% מהבית נקי!!`;
+        if (p >= 45 && p < 100) msg = `עברנו את החצי! ${p}%`;
+        if (p === 100 && all > 0) { msg = "הבית מבריק! חג שמח 🎉"; launch(); }
+        
+        document.getElementById('txtBg').innerText = msg;
+        document.getElementById('txtTop').innerText = msg;
+    }
+
+    function launch() {
+        const colors = ['#2F80ED', '#27AE60', '#F2C94C', '#EB5757'];
+        for(let i=0; i<100; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+            c.style.animationDuration = (Math.random()*2+1)+'s';
+            document.body.appendChild(c);
+            setTimeout(()=>c.remove(), 3000);
+        }
+    }
+    updateProgress();
+</script>
+
+</body>
+</html>
